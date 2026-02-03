@@ -1,0 +1,386 @@
+###############################################################################
+# ADAPTIVE UI SDK - API ENDPOINTS
+# Base URL: http://localhost:3000
+# Swagger Documentation: http://localhost:3000/api
+#
+# IMPORTANT NOTES FOR FRONTEND DEVELOPERS:
+# 1. After signup/signin, copy the accessToken from the response
+# 2. Replace YOUR_JWT_TOKEN with the actual token in all protected endpoints
+# 3. Replace YOUR_APPLICATION_ID and YOUR_API_KEY_ID with actual IDs
+# 4. API keys are only shown ONCE during creation - save them immediately!
+# 5. All endpoints return JSON responses
+# 6. Protected endpoints require JWT token in Authorization header
+###############################################################################
+
+@baseUrl = http://localhost:3000
+@token = YOUR_JWT_TOKEN
+@applicationId = YOUR_APPLICATION_ID
+@apiKeyId = YOUR_API_KEY_ID
+
+###############################################################################
+# AUTHENTICATION ENDPOINTS
+###############################################################################
+
+### 1. Sign Up - Create a new user account
+# POST /auth/signup
+# Public endpoint (no authentication required)
+# Returns: { accessToken, user: { id, email, name } }
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "email": "developer@example.com",
+  "password": "SecurePass123",
+  "name": "Frontend Developer"
+}
+
+###
+
+### 2. Sign In - Login with existing credentials
+# POST /auth/signin
+# Public endpoint (no authentication required)
+# Returns: { accessToken, user: { id, email, name } }
+POST {{baseUrl}}/auth/signin
+Content-Type: application/json
+
+{
+  "email": "developer@example.com",
+  "password": "SecurePass123"
+}
+
+###
+
+###############################################################################
+# USER ENDPOINTS (Protected - Requires JWT)
+###############################################################################
+
+### 3. Get Current User Profile
+# GET /users/me
+# Returns current authenticated user information
+# Returns: { id, email, name }
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{token}}
+
+###
+
+### 4. Get All Users
+# GET /users
+# Returns list of all users (excluding password hashes)
+# Returns: [{ id, email, name, createdAt, updatedAt }]
+GET {{baseUrl}}/users
+Authorization: Bearer {{token}}
+
+###
+
+###############################################################################
+# APPLICATION ENDPOINTS (Protected - Requires JWT)
+###############################################################################
+
+### 5. Create Application (Auto-generates API Key)
+# POST /applications
+# Creates new application with automatic API key generation
+# ⚠️ IMPORTANT: API key is only shown once in the response!
+# Returns: { id, name, description, environment, apiKeys: [{ id, key, status }], createdAt, updatedAt }
+POST {{baseUrl}}/applications
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "My Production App",
+  "description": "Production application for frontend",
+  "environment": "prod"
+}
+
+###
+
+### 6. Create Application - Development Environment
+# POST /applications
+# Example for development environment
+POST {{baseUrl}}/applications
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "My Dev App",
+  "description": "Development application",
+  "environment": "dev"
+}
+
+###
+
+### 7. Create Application - Staging Environment
+# POST /applications
+# Example for staging environment
+POST {{baseUrl}}/applications
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "My Staging App",
+  "description": "Staging application",
+  "environment": "staging"
+}
+
+###
+
+### 8. Get All User Applications
+# GET /applications
+# Returns all applications owned by the authenticated user
+# Returns: [{ id, name, description, environment, apiKeys: [...], createdAt, updatedAt }]
+GET {{baseUrl}}/applications
+Authorization: Bearer {{token}}
+
+###
+
+### 9. Get Application Statistics
+# GET /applications/stats
+# Returns statistics about applications and API keys
+# Returns: { totalApplications, activeApiKeys, totalApiKeys }
+GET {{baseUrl}}/applications/stats
+Authorization: Bearer {{token}}
+
+###
+
+### 10. Get Application by ID
+# GET /applications/:id
+# Returns specific application with all its API keys
+# Returns: { id, name, description, environment, apiKeys: [...], createdAt, updatedAt }
+GET {{baseUrl}}/applications/{{applicationId}}
+Authorization: Bearer {{token}}
+
+###
+
+### 11. Update Application
+# PATCH /applications/:id
+# Updates application details (name, description, environment)
+# All fields are optional - send only what you want to update
+# Returns: Updated application object
+PATCH {{baseUrl}}/applications/{{applicationId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Updated Application Name",
+  "description": "Updated description",
+  "environment": "prod"
+}
+
+###
+
+### 12. Update Application - Partial Update (Name Only)
+# PATCH /applications/:id
+# Example: Update only the name
+PATCH {{baseUrl}}/applications/{{applicationId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "New Name"
+}
+
+###
+
+### 13. Update Application - Partial Update (Description Only)
+# PATCH /applications/:id
+# Example: Update only the description
+PATCH {{baseUrl}}/applications/{{applicationId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "description": "New description"
+}
+
+###
+
+### 14. Delete Application
+# DELETE /applications/:id
+# Permanently deletes application and all associated API keys
+# Returns: 204 No Content (success) or error
+DELETE {{baseUrl}}/applications/{{applicationId}}
+Authorization: Bearer {{token}}
+
+###
+
+###############################################################################
+# API KEY ENDPOINTS (Protected - Requires JWT)
+###############################################################################
+
+### 15. Generate New API Key for Application
+# POST /api-keys/application/:applicationId
+# Generates a new API key for the specified application
+# ⚠️ IMPORTANT: Plain API key is only shown once in the response!
+# Returns: { id, key: "ak_live_...", status, createdAt, lastUsedAt, revokedAt }
+POST {{baseUrl}}/api-keys/application/{{applicationId}}
+Authorization: Bearer {{token}}
+
+###
+
+### 16. Get All API Keys for Application
+# GET /api-keys/application/:applicationId
+# Returns all API keys (active and revoked) for an application
+# NOTE: Plain keys are NOT returned (only during creation)
+# Returns: [{ id, status, createdAt, lastUsedAt, revokedAt }]
+GET {{baseUrl}}/api-keys/application/{{applicationId}}
+Authorization: Bearer {{token}}
+
+###
+
+### 17. Revoke API Key
+# DELETE /api-keys/:id/revoke
+# Permanently revokes an API key (cannot be undone)
+# The key will no longer work for authentication
+# Returns: { id, status: "revoked", createdAt, lastUsedAt, revokedAt }
+DELETE {{baseUrl}}/api-keys/{{apiKeyId}}/revoke
+Authorization: Bearer {{token}}
+
+###
+
+###############################################################################
+# COMPLETE WORKFLOW EXAMPLES FOR FRONTEND DEVELOPERS
+###############################################################################
+
+### WORKFLOW 1: New User Registration & First App Creation
+# Step 1: Sign up
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "email": "newuser@example.com",
+  "password": "SecurePassword123",
+  "name": "New User"
+}
+
+# Step 2: Copy the accessToken from response above
+# Step 3: Create your first application (it will auto-generate an API key)
+
+###
+
+### WORKFLOW 2: Existing User Login & List Apps
+# Step 1: Sign in
+POST {{baseUrl}}/auth/signin
+Content-Type: application/json
+
+{
+  "email": "newuser@example.com",
+  "password": "SecurePassword123"
+}
+
+# Step 2: Get all applications
+# GET {{baseUrl}}/applications with the token from step 1
+
+###
+
+### WORKFLOW 3: Create App, Generate Extra Keys, Then Revoke One
+# Assumes you already have a JWT token
+
+# Step 1: Create application (gets 1 API key automatically)
+# POST {{baseUrl}}/applications
+
+# Step 2: Generate additional API key
+# POST {{baseUrl}}/api-keys/application/{applicationId}
+
+# Step 3: List all API keys to see both keys
+# GET {{baseUrl}}/api-keys/application/{applicationId}
+
+# Step 4: Revoke one API key
+# DELETE {{baseUrl}}/api-keys/{apiKeyId}/revoke
+
+###
+
+###############################################################################
+# ERROR RESPONSES
+###############################################################################
+
+# 400 Bad Request - Invalid input data
+# Example: Missing required fields, invalid email format, password too short
+
+# 401 Unauthorized - Invalid or missing JWT token / Invalid API key
+# Example: Token expired, invalid credentials, missing Authorization header
+
+# 403 Forbidden - No permission to access resource
+# Example: Trying to access another user's application
+
+# 404 Not Found - Resource doesn't exist
+# Example: Application ID or API Key ID not found
+
+# 409 Conflict - Resource already exists
+# Example: User with email already exists, application name already exists
+
+###############################################################################
+# RESPONSE EXAMPLES FOR FRONTEND DEVELOPERS
+###############################################################################
+
+# Successful Sign Up/Sign In Response:
+# {
+#   "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+#   "user": {
+#     "id": "507f1f77bcf86cd799439011",
+#     "email": "user@example.com",
+#     "name": "John Doe"
+#   }
+# }
+
+# Create Application Response (with auto-generated API key):
+# {
+#   "id": "507f1f77bcf86cd799439012",
+#   "name": "My App",
+#   "description": "My awesome app",
+#   "environment": "prod",
+#   "apiKeys": [
+#     {
+#       "id": "507f1f77bcf86cd799439013",
+#       "key": "ak_live_1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+#       "status": "active",
+#       "createdAt": "2026-02-03T20:00:00.000Z",
+#       "lastUsedAt": null
+#     }
+#   ],
+#   "createdAt": "2026-02-03T20:00:00.000Z",
+#   "updatedAt": "2026-02-03T20:00:00.000Z"
+# }
+
+# Application Statistics Response:
+# {
+#   "totalApplications": 5,
+#   "activeApiKeys": 8,
+#   "totalApiKeys": 10
+# }
+
+###############################################################################
+# FRONTEND IMPLEMENTATION TIPS
+###############################################################################
+
+# 1. TOKEN STORAGE:
+#    - Store JWT token in localStorage or secure cookie
+#    - Include token in Authorization header: "Bearer {token}"
+#    - Implement token refresh logic when expired
+
+# 2. API KEY HANDLING:
+#    - Display API key ONLY ONCE during creation
+#    - Show clear warning: "Save this key now, it won't be shown again"
+#    - Mask keys in UI: "ak_live_xxxx...xxxx" (show first/last 4 chars)
+#    - Allow copying full key to clipboard
+
+# 3. ERROR HANDLING:
+#    - Handle 401: Redirect to login
+#    - Handle 403: Show "Access Denied" message
+#    - Handle 404: Show "Resource Not Found"
+#    - Handle 409: Show "Already Exists" validation error
+
+# 4. UI/UX RECOMMENDATIONS:
+#    - Show loading states during API calls
+#    - Display success/error toast notifications
+#    - Confirm before deleting applications
+#    - Show API key status (active/revoked) with color indicators
+#    - Display last used date for API keys
+#    - Add "Copy to clipboard" button for API keys
+
+# 5. API KEY STATUS:
+#    - active: Green indicator, can be used
+#    - revoked: Red indicator, cannot be used, show revocation date
+
+###############################################################################
+# END OF API DOCUMENTATION
+# For interactive testing, visit: http://localhost:3000/api (Swagger UI)
+###############################################################################

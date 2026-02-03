@@ -1,0 +1,255 @@
+===============================================================================
+  ADAPTIVE UI SDK - APPLICATION & API KEY MANAGEMENT
+===============================================================================
+
+OVERVIEW
+--------
+Complete production-ready system for managing applications with automatic
+API key generation. Built with NestJS, Prisma, MongoDB, and JWT authentication.
+
+KEY FEATURES
+------------
+✅ Secure JWT authentication
+✅ Application CRUD operations
+✅ Automatic API key generation on app creation
+✅ Cryptographically secure API keys (SHA-256 hashing)
+✅ API key lifecycle management (create, revoke, list)
+✅ User isolation (users can only manage their own apps)
+✅ Comprehensive Swagger documentation
+✅ Performance optimized with proper indexing
+✅ Clean architecture with separation of concerns
+
+API ENDPOINTS
+=============
+
+AUTHENTICATION
+--------------
+POST   /auth/signup              - Create new user account
+POST   /auth/signin              - Login and get JWT token
+
+USERS
+-----
+GET    /users/me                 - Get current user profile
+GET    /users                    - Get all users
+
+APPLICATIONS
+------------
+POST   /applications             - Create app (auto-generates API key)
+GET    /applications             - Get all user applications
+GET    /applications/stats       - Get application statistics
+GET    /applications/:id         - Get specific application
+PATCH  /applications/:id         - Update application
+DELETE /applications/:id         - Delete application (cascade deletes API keys)
+
+API KEYS
+--------
+POST   /api-keys/application/:applicationId  - Generate new API key
+GET    /api-keys/application/:applicationId  - Get all API keys for app
+DELETE /api-keys/:id/revoke                  - Revoke API key
+
+WORKFLOW EXAMPLE
+================
+
+1. User Signs Up
+   POST /auth/signup
+   {
+     "email": "user@example.com",
+     "password": "securePassword123",
+     "name": "John Doe"
+   }
+   
+   Response: { "accessToken": "jwt_token...", "user": {...} }
+
+2. Create Application (API Key Generated Automatically)
+   POST /applications
+   Headers: Authorization: Bearer jwt_token
+   {
+     "name": "My App",
+     "description": "My awesome application",
+     "environment": "prod"
+   }
+   
+   Response: {
+     "id": "app_id...",
+     "name": "My App",
+     "apiKeys": [{
+       "id": "key_id...",
+       "key": "ak_live_1234567890abcdef...",  // ⚠️ ONLY SHOWN ONCE
+       "status": "active"
+     }]
+   }
+
+3. Use API Key in Your Application
+   Headers: x-api-key: ak_live_1234567890abcdef...
+
+4. Generate Additional API Keys (if needed)
+   POST /api-keys/application/app_id
+   Headers: Authorization: Bearer jwt_token
+
+5. Revoke API Key
+   DELETE /api-keys/key_id/revoke
+   Headers: Authorization: Bearer jwt_token
+
+SECURITY FEATURES
+=================
+
+1. Password Security
+   - Bcrypt hashing with 10 salt rounds
+   - Minimum 8 characters required
+
+2. JWT Tokens
+   - Configurable expiration (default: 24h)
+   - Bearer token authentication
+   - Secure secret key
+
+3. API Key Security
+   - Cryptographically secure generation (crypto.randomBytes)
+   - SHA-256 hashing before storage
+   - Timing-safe comparison for validation
+   - Unique keys enforced by database
+   - Format: ak_live_{64_hex_characters}
+
+4. Authorization
+   - Users can only access their own applications
+   - Users can only manage their own API keys
+   - Proper HTTP status codes (401, 403, 404)
+
+5. Data Isolation
+   - All operations filtered by userId
+   - Cascade deletes for data integrity
+   - No cross-user data exposure
+
+DATABASE SCHEMA
+===============
+
+User
+----
+- id: ObjectId (PK)
+- email: String (unique)
+- passwordHash: String
+- name: String (optional)
+- createdAt: DateTime
+- updatedAt: DateTime
+
+Application
+-----------
+- id: ObjectId (PK)
+- userId: ObjectId (FK → User)
+- name: String
+- description: String (optional)
+- environment: String (dev/staging/prod)
+- createdAt: DateTime
+- updatedAt: DateTime
+
+ApiKey
+------
+- id: ObjectId (PK)
+- applicationId: ObjectId (FK → Application)
+- keyHash: String (unique, indexed)
+- status: String (active/revoked)
+- lastUsedAt: DateTime (optional)
+- revokedAt: DateTime (optional)
+- createdAt: DateTime
+
+SWAGGER DOCUMENTATION
+=====================
+
+Access: http://localhost:3000/api
+
+Features:
+- Interactive API testing
+- JWT authentication (click "Authorize" button)
+- Request/response schemas
+- Try all endpoints directly in browser
+- Persistent authorization
+
+TESTING THE API
+===============
+
+1. Via Swagger UI:
+   - Navigate to http://localhost:3000/api
+   - Sign up or sign in
+   - Copy the accessToken from response
+   - Click "Authorize" button (🔓 icon)
+   - Paste token and click "Authorize"
+   - Test all endpoints
+
+2. Via HTTP Client (api-test.http file):
+   - Open api-test.http in your IDE
+   - Replace YOUR_JWT_TOKEN with actual token
+   - Click "Send Request" for each endpoint
+
+3. Via curl:
+   # Sign up
+   curl -X POST http://localhost:3000/auth/signup \
+     -H "Content-Type: application/json" \
+     -d '{"email":"test@example.com","password":"securePassword123","name":"Test"}'
+   
+   # Create application
+   curl -X POST http://localhost:3000/applications \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer YOUR_TOKEN" \
+     -d '{"name":"My App","environment":"prod"}'
+
+ARCHITECTURE HIGHLIGHTS
+=======================
+
+1. Clean Code Principles
+   - Single Responsibility: Each service has one clear purpose
+   - Dependency Injection: Proper IoC container usage
+   - DTOs for validation and documentation
+   - Separation of concerns (controllers, services, DTOs)
+
+2. Performance Optimizations
+   - Database indexes on frequently queried fields
+   - Efficient queries with Prisma select
+   - Lazy loading where appropriate
+   - Async/await throughout
+
+3. Error Handling
+   - Proper HTTP status codes
+   - Descriptive error messages
+   - Validation at DTO level
+   - Try-catch where needed
+
+4. Code Organization
+   src/
+   ├── auth/              # Authentication & authorization
+   │   ├── decorators/    # Custom decorators
+   │   ├── dto/           # Data transfer objects
+   │   ├── guards/        # Auth guards (JWT, API key)
+   │   └── strategies/    # Passport strategies
+   ├── users/             # User management
+   ├── applications/      # Application CRUD
+   ├── api-keys/          # API key management
+   └── common/            # Shared utilities
+       ├── prisma/        # Database service
+       └── utils/         # Crypto & utilities
+
+ENVIRONMENT VARIABLES
+=====================
+
+Required in .env:
+- DATABASE_URL: MongoDB connection string
+- JWT_SECRET: Secret key for JWT signing (min 32 chars)
+- JWT_EXPIRATION: Token expiration (e.g., "24h")
+- PORT: Server port (default: 3000)
+- CORS_ORIGIN: CORS allowed origins (default: "*")
+
+RUNNING THE APPLICATION
+=======================
+
+Development:
+  npm run start:dev
+
+Production:
+  npm run build
+  npm run start:prod
+
+Database:
+  npx prisma generate  # Generate Prisma client
+  npx prisma db push   # Sync schema to database
+
+===============================================================================
+Built with ❤️ using NestJS, Prisma, MongoDB, JWT, Bcrypt, and Swagger
+===============================================================================
